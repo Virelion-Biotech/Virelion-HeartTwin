@@ -1,6 +1,6 @@
 # Repository validation and product completion status
 
-Reviewed 2026-10-14. This covers all 29 accessible organization repositories, including the HeartTwin components, discovery programs and supporting tools. Each README has a dated, repository-specific status section with evidence and remaining work. The implementation base identifies inspected code; documentation commits after that base do not imply new algorithm validation.
+Baseline inventory reviewed 2026-10-14; live-evidence delta refreshed 2026-12-07. This covers all 29 accessible organization repositories, including the HeartTwin components, discovery programs and supporting tools. The table below preserves the October row-level evidence baseline; it is not a claim that every repository received a full December re-audit. For verified December corrections, integration state, PR status, acceptance gates and portfolio direction, see the [7 December portfolio remediation and evidence refresh](PORTFOLIO_REMEDIATION_2026-12-07.md).
 
 Software tests, numerical reference checks, data integrity/readiness, empirical endpoint qualification and clinical qualification are different evidence levels. Failed or blocked evidence remains visible. Product completion requires a declared intended scope and acceptance gates; no unsupported percentage is assigned. Infrastructure, game and documentation repositories use appropriate operational/content acceptance rather than fictitious clinical gates.
 
@@ -12,6 +12,10 @@ live discovery recovery and additional numerical execution. CardiLearn read
 metadata resolved for 33 samples, but its 321 GB compressed-read requirement
 exceeds this runtime. ARGO v2 failed setup; v3 is available and full ingestion
 remains pending. These updates do not advance empirical or clinical evidence.
+
+## Targeted live evidence refresh — 2026-12-07
+
+The December review confirms a green live-main HeartTwin integration matrix on Python 3.10–3.12 (not a clinical twin qualification); a CardiBench catalogue size of 4,733 with zero cross-artifact links and no admitted therapeutic benchmark records; a completed but weak CardiEP Case 3 spatial holdout; an open CardioScore lockfile repair PR; and a CardiTherapy implementation that includes restricted model-proxy backends. These corrections and the full workstream acceptance matrix are documented in the [portfolio remediation plan](PORTFOLIO_REMEDIATION_2026-12-07.md). The existing October table below must be read as its stated evidence baseline, not as a current statement for every repository.
 
 ## Current evidence and next completion gate
 
