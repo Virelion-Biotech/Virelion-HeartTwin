@@ -51,6 +51,12 @@ The three current cases are CardiAMP, ProtheraCytes and SGT-501. Their source qu
 
 **Remediation started:** [CardiBench PR #19](https://github.com/Virelion-Biotech/Virelion-CardiBench/pull/19) adds a CPU-only Colab source-capture and human-adjudication workflow, hash-verified source snapshots, a two-reviewer workpaper validator, tests and admission documentation. The PR deliberately does not admit records or rank candidates.
 
+### 2.1. HeartTwin service dependency lock is stale
+
+The 7 December PR check passed the universal Python lock verification, full Python dependency export and PyPI dependency audit. It then failed at `Resolve and audit HeartTwin service dependency graph`, because the committed `requirements-services.lock` differs from a fresh universal `uv pip compile` result. The candidate resolver output includes `tifffile==2026.11.26` where the committed lock still has `2026.11.12`. The service dependency audit did not run after the lock comparison failed, and the later secret-history scan was skipped by the workflow's fail-fast behavior.
+
+This is a real maintenance blocker, not caused by the documentation change. Do not bypass the diff check or copy an old resolver artifact. Regenerate `requirements-services.lock` from the current `requirements-services.txt`, review VCS pins and transitive changes, run the service `pip-audit`, then commit the regenerated lock in a separate PR. Keep the current dependency-hygiene failure visible until that gate passes.
+
 ### 2. HeartTwin current-main integration passed, but the whole regenerative stack is not qualified
 
 The current-main integration workflow completed successfully on 6 December across Python 3.10, 3.11 and 3.12. It ran the service doctor, test suite, mechanistic-continuity canary and single-subject superstack canary.
