@@ -25,3 +25,13 @@ This is a first computational seam for representing nonuniform myocardial exposu
 - A company announcement describing delivery equipment does not provide the numerical distribution or retention parameters required for calibration.
 
 `validation_status` remains `unvalidated`. A calibrated or empirical status is deliberately not emitted by this module. Before linking exposure to HeartTwin EP or mechanics, require spatial measurements, uncertainty estimates, calibration/holdout separation and independent numerical verification.
+
+## CardiAtlas handoff gate
+
+`assess_delivery_platform_measurement_readiness` inspects a CardiAtlas
+`delivery_platform` record. It only reports
+`parameters_available_for_independent_calibration_review` when distribution
+and retention parameters are explicitly measured, linked to evidence IDs, and
+the platform record is source-reviewed. It still returns
+`patient_specific_calibration_status: not_established`; independent calibration
+and held-out validation are separate work.
