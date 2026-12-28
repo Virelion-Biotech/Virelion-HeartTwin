@@ -53,6 +53,8 @@ class DeliveryExposureRequest(ContractModel):
             raise ValueError("timepoints_h must be non-negative")
         if any(b <= a for a, b in zip(self.timepoints_h, self.timepoints_h[1:])):
             raise ValueError("timepoints_h must be strictly increasing")
+        if not self.parameter_provenance:
+            raise ValueError("parameter_provenance must identify how model inputs were obtained")
         return self
 
 
@@ -119,7 +121,8 @@ def estimate_delivery_exposure(request: DeliveryExposureRequest) -> DeliveryExpo
             "Retention fraction and clearance half-life are caller-supplied assumptions unless linked to measured data.",
             "The model does not represent tissue anisotropy, fibrosis barriers, perfusion, reflux, pressure-driven spread, or lymphatic clearance.",
             "Coverage is relative to the maximum modelled value at each timepoint and depends on the caller-selected threshold.",
-            "No electrophysiological, structural, safety, or clinical response is calculated.",
+            "Injection volume and pressure fields are metadata only in this version and do not affect the kernel calculation.",
+        "No electrophysiological, structural, safety, or clinical response is calculated.",
             "Validation status remains unvalidated until independently calibrated and verified against spatial measurements.",
         ],
     )
@@ -151,17 +154,21 @@ def assess_delivery_platform_measurement_readiness(platform_record: dict) -> dic
     half_life = retention.get("clearance_half_life_h")
     distribution_evidence = distribution.get("evidence_ids") or []
     retention_evidence = retention.get("evidence_ids") or []
+    if not isinstance(distribution_evidence, list) or any(not isinstance(item, str) for item in distribution_evidence):
+        raise ValueError("distribution evidence_ids must be an array of strings")
+    if not isinstance(retention_evidence, list) or any(not isinstance(item, str) for item in retention_evidence):
+        raise ValueError("retention evidence_ids must be an array of strings")
 
     distribution_measured = (
         distribution.get("status") in {"measured", "source_verified", "expert_reviewed"}
-        and isinstance(sigma, (int, float)) and math.isfinite(sigma) and sigma > 0
+        and type(sigma) in (int, float) and math.isfinite(sigma) and sigma > 0
         and bool(distribution_evidence)
         and set(distribution_evidence) <= set(evidence_ids)
     )
     retention_measured = (
         retention.get("status") in {"measured", "source_verified", "expert_reviewed"}
-        and isinstance(retained, (int, float)) and math.isfinite(retained) and 0 <= retained <= 1
-        and isinstance(half_life, (int, float)) and math.isfinite(half_life) and half_life > 0
+        and type(retained) in (int, float) and math.isfinite(retained) and 0 <= retained <= 1
+        and type(half_life) in (int, float) and math.isfinite(half_life) and half_life > 0
         and bool(retention_evidence)
         and set(retention_evidence) <= set(evidence_ids)
     )
