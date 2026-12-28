@@ -123,3 +123,63 @@ def estimate_delivery_exposure(request: DeliveryExposureRequest) -> DeliveryExpo
             "Validation status remains unvalidated until independently calibrated and verified against spatial measurements.",
         ],
     )
+
+
+def assess_delivery_platform_measurement_readiness(platform_record: dict) -> dict:
+    """Inspect whether an Atlas platform record has measured inputs for calibration review.
+
+    This function never creates exposure parameters. Company-reported equipment
+    capability or a preclinical programme is insufficient without measured,
+    source-linked spatial-distribution and retention data.
+    """
+    if not isinstance(platform_record, dict) or platform_record.get("record_type") != "delivery_platform":
+        raise ValueError("platform_record must be a CardiAtlas delivery_platform object")
+    platform_id = platform_record.get("id")
+    if not isinstance(platform_id, str) or not platform_id.strip():
+        raise ValueError("delivery platform id is required")
+    evidence_ids = platform_record.get("evidence_ids") or []
+    if not isinstance(evidence_ids, list) or any(not isinstance(item, str) for item in evidence_ids):
+        raise ValueError("delivery platform evidence_ids must be an array of strings")
+
+    distribution = platform_record.get("distribution_characterization") or {}
+    retention = platform_record.get("retention_characterization") or {}
+    if not isinstance(distribution, dict) or not isinstance(retention, dict):
+        raise ValueError("distribution and retention characterization must be objects")
+
+    sigma = distribution.get("gaussian_kernel_sigma_mm")
+    retained = retention.get("retention_fraction")
+    half_life = retention.get("clearance_half_life_h")
+    distribution_evidence = distribution.get("evidence_ids") or []
+    retention_evidence = retention.get("evidence_ids") or []
+
+    distribution_measured = (
+        distribution.get("status") in {"measured", "source_verified", "expert_reviewed"}
+        and isinstance(sigma, (int, float)) and math.isfinite(sigma) and sigma > 0
+        and bool(distribution_evidence)
+        and set(distribution_evidence) <= set(evidence_ids)
+    )
+    retention_measured = (
+        retention.get("status") in {"measured", "source_verified", "expert_reviewed"}
+        and isinstance(retained, (int, float)) and math.isfinite(retained) and 0 <= retained <= 1
+        and isinstance(half_life, (int, float)) and math.isfinite(half_life) and half_life > 0
+        and bool(retention_evidence)
+        and set(retention_evidence) <= set(evidence_ids)
+    )
+    curated = platform_record.get("curation_status") in {"source_checked", "expert_reviewed"}
+    ready = distribution_measured and retention_measured and curated
+    return {
+        "platform_id": platform_id,
+        "distribution_parameters_measured": distribution_measured,
+        "retention_parameters_measured": retention_measured,
+        "source_reviewed": curated,
+        "readiness_status": (
+            "parameters_available_for_independent_calibration_review"
+            if ready else "insufficient_characterized_data"
+        ),
+        "patient_specific_calibration_status": "not_established",
+        "limitations": [
+            "Readiness for calibration review is not validation or clinical qualification.",
+            "All measured parameters require independent source and acquisition review.",
+            "A company-reported delivery programme without measured distribution and retention remains insufficient.",
+        ],
+    }
