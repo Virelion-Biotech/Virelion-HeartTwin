@@ -3,8 +3,6 @@ from pydantic import ValidationError
 
 from hearttwin.delivery_exposure import (
     DeliveryExposureRequest,
-    InjectionSite,
-    MyocardialNode,
     estimate_delivery_exposure,
 )
 
