@@ -463,3 +463,14 @@ for bindings, the circulation task builder, and native solver boundaries.
 ## Regenerative evidence workspace (contract v1)
 
 HeartTwin exposes a source-labelled therapeutic evidence projection through `VirelionServices.therapeutic_workspace(...)`. It keeps CardiAtlas-curated evidence, CardiBench's four therapeutic strata, CardiEval's independent regeneration dimensions, MyoTrace modality-specific missingness, ElectroTrace genotype provenance and CardiSim synthetic challenges distinct. Genotype is never inferred, synthetic records require seed/generator provenance, and unsupported CardiTherapy backends fail closed. This projection does not alter canonical CardiacState 1.4.0 or imply clinical decision support. See [workspace contract](docs/REGENERATIVE_EVIDENCE_WORKSPACE.md) and [version-pinned source snapshot](docs/REGENERATIVE_EVIDENCE_COMPATIBILITY_V1.json).
+
+
+## Spatial myocardial delivery exposure prototype
+
+The `hearttwin.delivery_exposure` module provides a CPU-only, uncalibrated
+relative exposure field for explicit injection sites and myocardial coordinates.
+It supports spatial heterogeneity and simple time decay under caller-supplied
+parameters. It does not estimate measured tissue concentration, transduction,
+gene expression, electrophysiological response, structural benefit, safety or
+clinical outcome. `validation_status` remains `unvalidated`. See
+[`docs/SPATIAL_DELIVERY_EXPOSURE.md`](docs/SPATIAL_DELIVERY_EXPOSURE.md).
