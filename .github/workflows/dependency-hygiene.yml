@@ -10,6 +10,7 @@ on:
       - "pyproject.toml"
       - "requirements*.txt"
       - "requirements-services.txt"
+      - "requirements-services.lock"
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * 1"
@@ -69,16 +70,10 @@ jobs:
           else
             echo "::warning::requirements-services.lock is not committed yet; the lock-refresh job will propose it."
           fi
-          # CVE-2026-137940 is a time-limited exception for the specific Pillow ImageMath path.
-          # Revoke the exception if local Python code starts importing/evaluating ImageMath.
-          REVIEW_BY="2027-01-15"
-          TODAY="$(date -u +%F)"
-          if [[ "${TODAY}" > "${REVIEW_BY}" ]]; then
-            echo "::error::Pillow CVE exception expired; reassess and remove this exception."
-            exit 1
-          fi
-          if git grep -n "ImageMath" -- '*.py'; then
-            echo "::error::Pillow ImageMath use found; the temporary CVE exception is no longer allowed."
+          # CVE-2026-137940: the default production service graph must not include Pillow.
+          # CardioScore plotting dependencies are optional and are not part of HeartTwin's base install.
+          if grep -qiE '^pillow==' /tmp/requirements-services.lock; then
+            echo "::error::Pillow re-entered the default service dependency graph; investigate CVE-2026-137940 before promotion."
             exit 1
           fi
           # Strip hashes and direct VCS component refs only from this temporary audit input.
@@ -90,7 +85,7 @@ jobs:
           ' /tmp/requirements-services.lock |
             sed -E 's/[[:space:]]+\\$//' > /tmp/requirements-services-pypi.txt
           test -s /tmp/requirements-services-pypi.txt
-          uvx --python 3.12 --from pip-audit pip-audit --strict --ignore-vuln CVE-2026-137940 --requirement /tmp/requirements-services-pypi.txt
+          uvx --python 3.12 --from pip-audit pip-audit --strict --requirement /tmp/requirements-services-pypi.txt
 
       - name: Audit Node dependencies when present
         if: hashFiles('ci/package-lock.json') != ''
