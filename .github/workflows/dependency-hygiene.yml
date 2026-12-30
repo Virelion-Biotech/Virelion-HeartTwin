@@ -77,14 +77,17 @@ jobs:
             echo "::error::Pillow CVE exception expired; reassess and remove this exception."
             exit 1
           fi
-          if git grep -nEI '(from[[:space:]]+PIL[[:space:]]+import[[:space:]]+ImageMath|import[[:space:]]+PIL\\.ImageMath|ImageMath\\.(lambda_eval|eval|unsafe_eval))' -- '*.py'; then
+          if git grep -n "ImageMath" -- '*.py'; then
             echo "::error::Pillow ImageMath use found; the temporary CVE exception is no longer allowed."
             exit 1
           fi
-          # Strip hashes only from this temporary pip-audit input so pip can resolve
-          # transitive dependencies; the committed production lock remains hash-pinned.
-          grep -vE '^[[:space:]]*[^[:space:]]+[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock |
-            grep -vE '^[[:space:]]*--hash=sha256:' > /tmp/requirements-services-pypi.txt || true
+          # Strip hashes and direct VCS component refs only from this temporary audit input.
+          # The committed production lock remains hash-pinned and unchanged.
+          awk '
+            /^[[:space:]]*--hash=sha256:/ { next }
+            index($0, " @ git+") > 0 { next }
+            { print }
+          ' /tmp/requirements-services.lock > /tmp/requirements-services-pypi.txt
           test -s /tmp/requirements-services-pypi.txt
           uvx --python 3.12 --from pip-audit pip-audit --strict --ignore-vuln CVE-2026-137940 --requirement /tmp/requirements-services-pypi.txt
 
