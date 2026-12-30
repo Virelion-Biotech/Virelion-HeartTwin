@@ -26,3 +26,21 @@ def test_bootstrap_clones_the_complete_compatibility_inventory(tmp_path) -> None
     expected = json.loads((ROOT / "configs/compatibility-lock.json").read_text())["repositories"]
     urls = [command.split()[5] for command in commands.read_text().splitlines()]
     assert urls == [f"https://github.com/Virelion-Biotech/{item['name']}.git" for item in expected]
+
+
+
+def test_production_image_installs_both_committed_locks() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "uv sync --locked" in dockerfile
+    assert "--extra patient-native" in dockerfile
+    assert "requirements-services.lock" in dockerfile
+    assert "uv pip check" in dockerfile
+    assert "requirements-services.txt" not in dockerfile
+
+
+def test_frozen_stack_integration_installs_committed_service_lock() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "hearttwin-integration.yml").read_text(encoding="utf-8")
+    assert "uv sync --locked --extra dev --extra patient-native" in workflow
+    assert "requirements-services.lock" in workflow
+    assert "uv pip check" in workflow
+    assert "requirements-services.txt" not in workflow
