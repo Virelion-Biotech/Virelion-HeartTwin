@@ -18,7 +18,7 @@ git+https://github.com/Virelion-Biotech/Virelion-DCCP.git@4b7706e91c02f7f79ee8df
 git+https://github.com/Virelion-Biotech/Virelion-ElectroTrace.git@e70b552882e94ef629ca05762a93e931453ccf39
 git+https://github.com/Virelion-Biotech/Virelion-MyoTrace.git@4ab1159614d39cfbfb03b67c66f63266410b50f0
 git+https://github.com/Virelion-Biotech/Virelion-OptiCell.git@3250270bbe3fb7941b2b74bee28ae7c33a6d1b52
-git+https://github.com/Virelion-Biotech/Virelion-CardioScore.git@290883ab536012be19c3132b5dcfcab8e5abd42c
+git+https://github.com/Virelion-Biotech/Virelion-CardioScore.git@6b41e13d464d81d6f2193a983cb0ce5faed1c68b
 git+https://github.com/Virelion-Biotech/Virelion-CardiTherapy.git@9fc12fdb649612cd48157a9a5e0fcb9b30be4734
 git+https://github.com/Virelion-Biotech/Virelion-CardiTrace.git@db314918ca2a4eba91df2fa5d28cfe27c2ddf838
 git+https://github.com/Virelion-Biotech/Virelion-CardiBridge.git@41cd7361358c5e53466aa5ddc284f396318a16d1
