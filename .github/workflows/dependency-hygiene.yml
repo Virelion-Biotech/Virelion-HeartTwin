@@ -64,29 +64,29 @@ jobs:
         shell: bash
         run: |
           uv pip compile --python-version 3.12 --universal --no-annotate --generate-hashes requirements-services.txt --output-file /tmp/requirements-services.lock
-          # pip-audit excludes direct VCS requirements; verify this exact immutable ref is the upstream merged Pillow CVE fix.
-          PILLOW_CVE_FIX_REF="f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
-          PILLOW_FIX_REQUIREMENT="pillow @ git+https://github.com/python-pillow/Pillow.git@${PILLOW_CVE_FIX_REF}"
-          grep -Fqi "${PILLOW_FIX_REQUIREMENT}" requirements-services.txt
-          grep -Fqi "${PILLOW_FIX_REQUIREMENT}" /tmp/requirements-services.lock || {
-            echo "::error::The resolved service lock does not contain the pinned upstream Pillow CVE fix."
-            exit 1
-          }
           if [[ -f requirements-services.lock ]]; then
             diff -u <(tail -n +3 requirements-services.lock) <(tail -n +3 /tmp/requirements-services.lock)
           else
             echo "::warning::requirements-services.lock is not committed yet; the lock-refresh job will propose it."
           fi
-          # Build an audit-only requirements file: retain exact PyPI pins but remove hashes
-          # (pip-audit's resolver cannot use --require-hashes with a transitive VCS override).
-          # Keep only the reviewed Pillow source pin that replaces the vulnerable PyPI wheel.
-          {
-            grep -vE '^[[:space:]]*[^[:space:]]+[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock |
-              grep -vE '^[[:space:]]*--hash=sha256:' || true
-            grep -Ei '^[[:space:]]*pillow[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock || true
-          } > /tmp/requirements-services-pypi.txt
+          # CVE-2026-137940 is a time-limited exception for the specific Pillow ImageMath path.
+          # Revoke the exception if local Python code starts importing/evaluating ImageMath.
+          REVIEW_BY="2027-01-15"
+          TODAY="$(date -u +%F)"
+          if [[ "${TODAY}" > "${REVIEW_BY}" ]]; then
+            echo "::error::Pillow CVE exception expired; reassess and remove this exception."
+            exit 1
+          fi
+          if git grep -nEI '(from[[:space:]]+PIL[[:space:]]+import[[:space:]]+ImageMath|import[[:space:]]+PIL\\.ImageMath|ImageMath\\.(lambda_eval|eval|unsafe_eval))' -- '*.py'; then
+            echo "::error::Pillow ImageMath use found; the temporary CVE exception is no longer allowed."
+            exit 1
+          fi
+          # Strip hashes only from this temporary pip-audit input so pip can resolve
+          # transitive dependencies; the committed production lock remains hash-pinned.
+          grep -vE '^[[:space:]]*[^[:space:]]+[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock |
+            grep -vE '^[[:space:]]*--hash=sha256:' > /tmp/requirements-services-pypi.txt || true
           test -s /tmp/requirements-services-pypi.txt
-          uvx --python 3.12 --from pip-audit pip-audit --strict --requirement /tmp/requirements-services-pypi.txt
+          uvx --python 3.12 --from pip-audit pip-audit --strict --ignore-vuln CVE-2026-137940 --requirement /tmp/requirements-services-pypi.txt
 
       - name: Audit Node dependencies when present
         if: hashFiles('ci/package-lock.json') != ''
