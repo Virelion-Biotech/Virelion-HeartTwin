@@ -64,6 +64,14 @@ jobs:
         shell: bash
         run: |
           uv pip compile --python-version 3.12 --universal --no-annotate --generate-hashes requirements-services.txt --output-file /tmp/requirements-services.lock
+          # pip-audit excludes direct VCS requirements; verify this exact immutable ref is the upstream merged Pillow CVE fix.
+          PILLOW_CVE_FIX_REF="f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"
+          PILLOW_FIX_REQUIREMENT="pillow @ git+https://github.com/python-pillow/Pillow.git@${PILLOW_CVE_FIX_REF}"
+          grep -Fqi "${PILLOW_FIX_REQUIREMENT}" requirements-services.txt
+          grep -Fqi "${PILLOW_FIX_REQUIREMENT}" /tmp/requirements-services.lock || {
+            echo "::error::The resolved service lock does not contain the pinned upstream Pillow CVE fix."
+            exit 1
+          }
           if [[ -f requirements-services.lock ]]; then
             diff -u <(tail -n +3 requirements-services.lock) <(tail -n +3 /tmp/requirements-services.lock)
           else
