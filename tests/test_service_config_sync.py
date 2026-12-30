@@ -44,3 +44,24 @@ def test_render_config_persists_cardibridge_event_store() -> None:
     path = env["CARDIBRIDGE_STORE_PATH"]
     assert path.startswith(disk["mountPath"].rstrip("/") + "/")
     assert path != ":memory:"
+
+
+
+def test_production_image_installs_both_committed_locks() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "uv sync --locked" in dockerfile
+    assert "--extra patient-native" in dockerfile
+    assert "requirements-services.lock" in dockerfile
+    assert "uv pip check" in dockerfile
+    assert "requirements-services.txt" not in dockerfile
+
+
+def test_frozen_stack_uses_python_compatible_locked_service_graphs() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "hearttwin-integration.yml").read_text(encoding="utf-8")
+    assert "uv sync --locked --extra dev --extra patient-native" in workflow
+    assert 'service_lock="requirements-services.lock"' in workflow
+    assert 'uv pip compile' in workflow
+    assert '--python-version "$MATRIX_PYTHON_VERSION"' in workflow
+    assert "uv pip check" in workflow
+    assert "production-image:" in workflow
+    assert "docker build" in workflow
