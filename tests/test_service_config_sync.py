@@ -26,3 +26,21 @@ def test_bootstrap_clones_the_complete_compatibility_inventory(tmp_path) -> None
     expected = json.loads((ROOT / "configs/compatibility-lock.json").read_text())["repositories"]
     urls = [command.split()[5] for command in commands.read_text().splitlines()]
     assert urls == [f"https://github.com/Virelion-Biotech/{item['name']}.git" for item in expected]
+
+
+
+def test_render_config_persists_cardibridge_event_store() -> None:
+    import yaml
+
+    config = yaml.safe_load((ROOT / "render.yaml").read_text(encoding="utf-8"))
+    services = config["services"]
+    service = next(item for item in services if item.get("name") == "hearttwin-virelion")
+    env = {
+        item["key"]: item.get("value")
+        for item in service.get("envVars", [])
+        if "value" in item
+    }
+    disk = service["disk"]
+    path = env["CARDIBRIDGE_STORE_PATH"]
+    assert path.startswith(disk["mountPath"].rstrip("/") + "/")
+    assert path != ":memory:"

@@ -20,3 +20,5 @@ services:
         value: /var/data/workspace
       - key: CARDIATLAS_DB
         value: /var/data/workspace/cardiatlas/atlas.sqlite
+      - key: CARDIBRIDGE_STORE_PATH
+        value: /var/data/cardibridge.sqlite
