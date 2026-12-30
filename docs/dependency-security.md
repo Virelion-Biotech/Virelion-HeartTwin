@@ -1,15 +1,14 @@
 # Dependency security notes
 
-## Pillow CVE-2026-137940
+## Temporary exception: Pillow CVE-2026-137940
 
-**Status:** temporarily mitigated with an immutable upstream source pin pending a published fixed PyPI release.
+**Status:** narrowly scoped, time-limited advisory exception; this is not a claim that the published Pillow package is patched.
 
-- Affected published package: Pillow through 13.0.0.
-- Failure condition: an application evaluates Pillow `ImageMath` integer division or modulo on a mode-`I` image containing `INT32_MIN`, with a divisor of `-1`. A crafted TIFF can supply the pixel value; the operation can trigger a hardware exception and terminate the process.
-- Upstream fix: [Pillow PR #10641](https://github.com/python-pillow/Pillow/pull/10641), merged 2026-11-27 as [`f1d7ae17507a9131ee5f7599dd045a6ef4d40e08`](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
-- The source at that exact commit identifies itself as `13.1.0.dev0` and contains the merged integer-overflow guards and regression test. As of 2026-12-30, no fixed PyPI release is available; the upstream advisory lists no patched release.
-- `requirements-services.txt` therefore pins Pillow to the immutable upstream commit. Do not replace it with `pillow==13.0.0` or a floating branch reference.
-- The dependency-hygiene workflow checks that the exact commit is present in the compiled lock. Because `pip-audit` does not audit direct VCS source entries in this workflow, that explicit pin check is required; the remaining PyPI dependencies continue through the strict audit.
-- A Virelion-wide code search found no direct `ImageMath` usage at the time this pin was added. The upstream fix is nevertheless used rather than relying solely on that reachability assessment.
+- The service dependency graph resolves Pillow 13.0.0 through a transitive dependency.
+- The advisory affects Pillow through 13.0.0 when an application evaluates `ImageMath` integer division or modulo on a mode-`I` image containing `INT32_MIN`, with a divisor of `-1`. A crafted TIFF can supply that pixel value and trigger a process crash.
+- The upstream correction is merged in [Pillow PR #10641](https://github.com/python-pillow/Pillow/pull/10641), commit [`f1d7ae17507a9131ee5f7599dd045a6ef4d40e08`](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08). That commit reports version `13.1.0.dev0`, but it is not a published fixed PyPI release.
+- A direct source pin was tested and rejected: the upstream source requires Python >=3.11 (HeartTwin's test matrix includes Python 3.10), and building the native extension failed in the stack runner because JPEG development headers were absent. That approach would break the supported installation matrix, so it is not retained.
+- A Virelion-wide source search found no direct `ImageMath` usage. OptiCell's located `PIL.Image` use is ordinary image handling; that alone does not invoke the vulnerable math operators.
+- The dependency-hygiene workflow ignores **only** `CVE-2026-137940` for the service audit, while it continues to fail on other known vulnerabilities. It also fails if Python source begins importing or evaluating `ImageMath`, or after the review deadline of **2027-01-15**.
 
-**Removal condition:** when Pillow publishes a release that includes this fix, replace the VCS pin with that release, regenerate `requirements-services.lock`, and remove the special commit assertion after confirming the new release is outside the advisory's affected range.
+**Required follow-up:** reassess this exception by 2027-01-15, and remove it as soon as a fixed Pillow release is published or any Virelion code begins using `ImageMath`. Until then, do not run Pillow `ImageMath` division/modulo against untrusted TIFF-derived mode-`I` images.
