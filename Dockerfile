@@ -2,7 +2,10 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
@@ -26,9 +29,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY . /app
 
-RUN python -m pip install --upgrade pip setuptools wheel \
-    && python -m pip install --no-cache-dir -e . \
-    && python -m pip install --no-cache-dir -r requirements-services.txt \
+RUN python -m pip install --no-cache-dir uv==0.13.6 \
+    && uv sync --locked --no-dev --extra patient-native --no-editable \
+    && uv pip install --python /opt/venv/bin/python --no-cache -r requirements-services.lock \
+    && uv pip check --python /opt/venv/bin/python \
     && python -m compileall -q hearttwin
 
 EXPOSE 10000
