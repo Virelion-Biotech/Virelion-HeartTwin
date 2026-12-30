@@ -739,7 +739,7 @@ virelion-cardiflow @ git+https://github.com/Virelion-Biotech/Virelion-CardiFlow.
 virelion-cardiinfer @ git+https://github.com/Virelion-Biotech/Virelion-CardiInfer.git@b4f0c3c30da5986c6a98dba6ceccf1e1de95c881
 virelion-cardilearn @ git+https://github.com/Virelion-Biotech/Virelion-CardiLearn.git@101849559b09d989d8e3f4e94bdd9be80bf78907
 virelion-cardimech @ git+https://github.com/Virelion-Biotech/Virelion-CardiMech.git@dad23ccac03928490d478c14b580cf0d2153a300
-virelion-cardioscore @ git+https://github.com/Virelion-Biotech/Virelion-CardioScore.git@290883ab536012be19c3132b5dcfcab8e5abd42c
+virelion-cardioscore @ git+https://github.com/Virelion-Biotech/Virelion-CardioScore.git@6b41e13d464d81d6f2193a983cb0ce5faed1c68b
 virelion-cardisim @ git+https://github.com/Virelion-Biotech/Virelion-CardiSim.git@0a7d732ecd426ebefb8d492ed065e1be1ee662c7
 virelion-cardistudio @ git+https://github.com/Virelion-Biotech/Virelion-CardiStudio.git@3d22ebae682184c0d1e06b7b231fc203834a5525
 virelion-carditherapy @ git+https://github.com/Virelion-Biotech/Virelion-CardiTherapy.git@9fc12fdb649612cd48157a9a5e0fcb9b30be4734
