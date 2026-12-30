@@ -1,35 +1,37 @@
 # HeartTwin dependency locks and production installation
 
-HeartTwin deliberately uses two committed lockfiles because it has two dependency layers:
+HeartTwin deliberately separates its two dependency layers:
 
-- `uv.lock` freezes HeartTwin's own runtime and optional extras.
-- `requirements-services.lock` freezes the 21 external Virelion components and their transitive PyPI dependencies, while keeping the direct component Git references pinned to immutable commits.
+- `uv.lock` locks HeartTwin's own runtime and optional extras.
+- `requirements-services.lock` locks the 21 external Virelion components and their transitive PyPI dependencies for the production Python 3.12 image. Direct Git references are immutable full commit SHAs.
 
 ## Authoritative install paths
 
-The production Docker image and the frozen full-stack integration workflow use the same sequence:
+**Production:** The Dockerfile uses pinned uv 0.13.6, installs HeartTwin from `uv.lock` with the `patient-native` extra, installs the committed Python 3.12 `requirements-services.lock`, then runs `uv pip check`. The integration workflow now builds this actual image and runs `hearttwin doctor` inside it.
 
-1. Install the repository-pinned uv version (`0.13.6`).
-2. Run `uv sync --locked` against `uv.lock`.
-3. Install `requirements-services.lock` into that exact environment.
-4. Run `uv pip check` to detect incompatible distributions.
+**Frozen integration matrix:** HeartTwin's own `uv.lock` is installed with both `dev` and `patient-native` extras on Python 3.10, 3.11 and 3.12. The service dependency lock is then selected per interpreter:
 
-Production includes the `patient-native` extra. CI includes both `dev` and `patient-native` extras. The live-current-main and regenerative-candidate workflows intentionally use their separate explicit requirements manifests because they test moving component mains and selected candidate commits, respectively; they are not production lock inputs.
+- Python 3.12 installs the committed production lock, `requirements-services.lock`.
+- Python 3.10 and 3.11 compile a compatible, temporary requirements lock from the same immutable `requirements-services.txt` component-SHA manifest using uv 0.13.6, then install and check that lock.
+
+This distinction is intentional. The committed service lock was generated with Python 3.12 as the target; packages such as `annotated-types` and `rpds-py` have different compatible releases on Python 3.10/3.11. Installing a Python 3.12 lock unchanged on older interpreters is not valid.
+
+**Live-current-main and candidate-stack workflows** intentionally use their own component manifests because their purpose is to test current component mains and selected candidate commits. They are compatibility/drift tests, not production lock inputs.
 
 ## Refresh and review
 
-The `.github/workflows/dependency-hygiene.yml` workflow is the authoritative lock verifier. It uses uv 0.13.6 to recompile the service graph, compares the result with the committed lock, checks immutable full-SHA VCS references, runs strict `pip-audit` against the PyPI portion without advisory suppressions, and scans the complete Git history for exposed secrets.
+The `.github/workflows/dependency-hygiene.yml` workflow is the authoritative committed-lock verifier. It uses uv 0.13.6 to recompile the production service graph, compares the result with the committed lock, checks immutable full-SHA VCS references, runs strict `pip-audit` against the PyPI portion with no advisory suppressions, and scans complete Git history for exposed secrets.
 
 For a deliberate refresh:
 
 - update `requirements-services.txt` only when intentionally changing a component commit;
-- generate the service lock with the exact resolver command in the workflow;
+- regenerate the Python 3.12 production lock with the exact resolver command in CI;
 - review all PyPI version changes and all direct VCS pins;
 - update `configs/compatibility-lock.json` to match the component SHAs in the source manifest;
-- require the strict security audit and frozen-stack integration matrix to pass before promotion.
+- require the strict security audit, frozen Python matrix and production Docker build to pass before promotion.
 
 The Colab notebook at `notebooks/colab/HeartTwin_Service_Lock_Refresh.ipynb` remains a manual evidence/export aid. It is not the production installation path and must not replace the CI gate.
 
 ## Scope boundaries
 
-A passing lock audit proves only the audited PyPI package graph and frozen VCS reference inventory. It does not audit the source code at VCS commits, prove empirical/scientific validity, or qualify the live-current-main graph. Those are handled by source review and the separate live-main/candidate integration workflows.
+A passing PyPI audit proves only the audited package graph. It does not audit source code at VCS commits, prove empirical/scientific validity, or qualify the live-current-main graph. Those require separate source review and integration evidence.
