@@ -23,5 +23,3 @@ git+https://github.com/Virelion-Biotech/Virelion-CardiTherapy.git@9fc12fdb649612
 git+https://github.com/Virelion-Biotech/Virelion-CardiTrace.git@db314918ca2a4eba91df2fa5d28cfe27c2ddf838
 git+https://github.com/Virelion-Biotech/Virelion-CardiBridge.git@41cd7361358c5e53466aa5ddc284f396318a16d1
 git+https://github.com/Virelion-Biotech/Virelion-CardiAgent.git@7ff1e8d2df1e4a3988c4000ae48694fdffdbba29
-# Pillow CVE-2026-137940: pin the upstream merged fix until a fixed PyPI release is published.
-pillow @ git+https://github.com/python-pillow/Pillow.git@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
