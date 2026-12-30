@@ -41,6 +41,10 @@ def test_production_image_installs_both_committed_locks() -> None:
 def test_frozen_stack_integration_installs_committed_service_lock() -> None:
     workflow = (ROOT / ".github" / "workflows" / "hearttwin-integration.yml").read_text(encoding="utf-8")
     assert "uv sync --locked --extra dev --extra patient-native" in workflow
-    assert "requirements-services.lock" in workflow
+    assert 'MATRIX_PYTHON_VERSION: ${{ matrix.python-version }}' in workflow
+    assert 'service_lock="requirements-services.lock"' in workflow
+    assert 'uv pip compile --python-version "$MATRIX_PYTHON_VERSION"' in workflow
+    assert "requirements-services.txt" in workflow  # source input for 3.10/3.11 matrix locks
     assert "uv pip check" in workflow
-    assert "requirements-services.txt" not in workflow
+    assert "production-image:" in workflow
+    assert "docker build" in workflow
