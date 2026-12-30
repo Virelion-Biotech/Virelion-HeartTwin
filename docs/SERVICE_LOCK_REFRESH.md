@@ -1,37 +1,37 @@
-# HeartTwin service dependency lock refresh
+# HeartTwin dependency locks and production installation
 
-The committed `requirements-services.lock` is not currently reproducible from `requirements-services.txt` using the repository's pinned universal resolver. The 7 December 2026 dependency-hygiene run passed the project-level `uv.lock` check and PyPI advisory audit, then failed when the fresh service lock differed from the committed file.
+HeartTwin deliberately separates its two dependency layers:
 
-Use the Colab notebook at `notebooks/colab/HeartTwin_Service_Lock_Refresh.ipynb` to produce a current candidate. It uses CPU only and requires public package-index access from Colab.
+- `uv.lock` locks HeartTwin's own runtime and optional extras.
+- `requirements-services.lock` locks the 21 external Virelion components and their transitive PyPI dependencies for the production Python 3.12 image. Direct Git references are immutable full commit SHAs.
 
-## What the notebook does
+## Authoritative install paths
 
-1. Checks out the current public HeartTwin main branch and records its commit.
-2. Installs the exact uv version pinned by the dependency-hygiene workflow (0.13.6).
-3. Runs the exact universal service-lock compile command used by CI.
-4. Compares the candidate with the committed lock, ignoring only the two generated header lines as CI does.
-5. Extracts direct VCS requirements and flags any that are not pinned to a full immutable commit SHA.
-6. Exports a stage-1 ZIP containing the inputs, generated lock and diff before auditing.
-7. Runs the strict pip-audit command against the PyPI requirements, excluding direct VCS packages exactly as the CI workflow does.
-8. Checks the universal project lock and export, then emits a final ZIP with the candidate, audit output, diffs, SHA-256 hashes and run metadata.
+**Production:** The Dockerfile uses pinned uv 0.13.6, installs HeartTwin from `uv.lock` with the `patient-native` extra, installs the committed Python 3.12 `requirements-services.lock`, then runs `uv pip check`. The frozen full-stack integration workflow builds this actual image and runs `hearttwin doctor` inside it.
 
-The notebook never pushes, commits, merges, edits `requirements-services.txt`, or replaces the main-branch lock. It does not suppress failed audits.
+**Frozen integration matrix:** HeartTwin's own `uv.lock` is installed with both `dev` and `patient-native` extras on Python 3.10, 3.11 and 3.12. The service graph is resolved compatibly for each interpreter:
 
-## Promotion criteria
+- Python 3.12 installs the committed production lock, `requirements-services.lock`.
+- Python 3.10 and 3.11 compile temporary requirements locks from the same immutable `requirements-services.txt` component-SHA manifest using uv 0.13.6, then install and check those locks.
 
-A lockfile PR may be proposed only when:
+This distinction is intentional. The committed service lock is the Python 3.12 production lock. Transitive packages such as `annotated-types` and `rpds-py` have different compatible releases on Python 3.10/3.11; installing the Python 3.12 lock unchanged on older interpreters is not valid.
 
-- the generated candidate is non-empty and produced with uv 0.13.6;
-- the source `requirements-services.txt` hash and source main commit are recorded;
-- the project `uv.lock` check and locked export pass;
-- the PyPI pip-audit passes with no untriaged advisory;
-- every direct Git dependency uses an immutable full commit SHA and has been reviewed separately;
-- the dependency diff is reviewed for unintended additions, removals and VCS pin changes.
+**Live-current-main and candidate-stack workflows** intentionally use their own component manifests because their purpose is to test current component mains and selected candidate commits. They are compatibility/drift tests, not production lock inputs.
 
-A passing PyPI audit does not audit VCS code. The notebook reports those dependencies separately for manual source review.
+## Refresh and review
 
-If the candidate is already identical to the committed lock, do not create an empty PR. If any audit or pin check fails, retain the diagnostics and keep the dependency-hygiene gate red until the cause is resolved.
+The `.github/workflows/dependency-hygiene.yml` workflow is the authoritative committed-lock verifier. It uses uv 0.13.6 to recompile the production service graph, compares the result with the committed lock, checks immutable full-SHA VCS references, runs strict `pip-audit` against the PyPI portion with no advisory suppressions, and scans complete Git history for exposed secrets.
 
-## Colab handoff
+For a deliberate refresh:
 
-Open the notebook in Google Colab, run all cells, and return `hearttwin_service_lock_refresh_bundle.zip`. The bundle contains the exact candidate lockfile and verification evidence needed to review a separate lock-only PR. Do not paste tokens or credentials into the notebook.
+- update `requirements-services.txt` only when intentionally changing a component commit;
+- regenerate the Python 3.12 production lock with the exact resolver command in CI;
+- review all PyPI version changes and all direct VCS pins;
+- update `configs/compatibility-lock.json` to match the component SHAs in the source manifest;
+- require strict dependency hygiene, the Python-version matrix and production Docker build to pass before promotion.
+
+The Colab notebook at `notebooks/colab/HeartTwin_Service_Lock_Refresh.ipynb` remains a manual evidence/export aid. It is not the production installation path and must not replace the CI gate.
+
+## Scope boundaries
+
+A passing PyPI audit proves only the audited package graph. It does not audit source code at VCS commits, prove empirical/scientific validity, or qualify the live-current-main graph. Those require separate source review and integration evidence.
