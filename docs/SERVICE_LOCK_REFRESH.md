@@ -1,37 +1,35 @@
-# HeartTwin service dependency lock refresh
+# HeartTwin dependency locks and production installation
 
-The committed `requirements-services.lock` is not currently reproducible from `requirements-services.txt` using the repository's pinned universal resolver. The 7 December 2026 dependency-hygiene run passed the project-level `uv.lock` check and PyPI advisory audit, then failed when the fresh service lock differed from the committed file.
+HeartTwin deliberately uses two committed lockfiles because it has two dependency layers:
 
-Use the Colab notebook at `notebooks/colab/HeartTwin_Service_Lock_Refresh.ipynb` to produce a current candidate. It uses CPU only and requires public package-index access from Colab.
+- `uv.lock` freezes HeartTwin's own runtime and optional extras.
+- `requirements-services.lock` freezes the 21 external Virelion components and their transitive PyPI dependencies, while keeping the direct component Git references pinned to immutable commits.
 
-## What the notebook does
+## Authoritative install paths
 
-1. Checks out the current public HeartTwin main branch and records its commit.
-2. Installs the exact uv version pinned by the dependency-hygiene workflow (0.13.6).
-3. Runs the exact universal service-lock compile command used by CI.
-4. Compares the candidate with the committed lock, ignoring only the two generated header lines as CI does.
-5. Extracts direct VCS requirements and flags any that are not pinned to a full immutable commit SHA.
-6. Exports a stage-1 ZIP containing the inputs, generated lock and diff before auditing.
-7. Runs the strict pip-audit command against the PyPI requirements, excluding direct VCS packages exactly as the CI workflow does.
-8. Checks the universal project lock and export, then emits a final ZIP with the candidate, audit output, diffs, SHA-256 hashes and run metadata.
+The production Docker image and the frozen full-stack integration workflow use the same sequence:
 
-The notebook never pushes, commits, merges, edits `requirements-services.txt`, or replaces the main-branch lock. It does not suppress failed audits.
+1. Install the repository-pinned uv version (`0.13.6`).
+2. Run `uv sync --locked` against `uv.lock`.
+3. Install `requirements-services.lock` into that exact environment.
+4. Run `uv pip check` to detect incompatible distributions.
 
-## Promotion criteria
+Production includes the `patient-native` extra. CI includes both `dev` and `patient-native` extras. The live-current-main and regenerative-candidate workflows intentionally use their separate explicit requirements manifests because they test moving component mains and selected candidate commits, respectively; they are not production lock inputs.
 
-A lockfile PR may be proposed only when:
+## Refresh and review
 
-- the generated candidate is non-empty and produced with uv 0.13.6;
-- the source `requirements-services.txt` hash and source main commit are recorded;
-- the project `uv.lock` check and locked export pass;
-- the PyPI pip-audit passes with no untriaged advisory;
-- every direct Git dependency uses an immutable full commit SHA and has been reviewed separately;
-- the dependency diff is reviewed for unintended additions, removals and VCS pin changes.
+The `.github/workflows/dependency-hygiene.yml` workflow is the authoritative lock verifier. It uses uv 0.13.6 to recompile the service graph, compares the result with the committed lock, checks immutable full-SHA VCS references, runs strict `pip-audit` against the PyPI portion without advisory suppressions, and scans the complete Git history for exposed secrets.
 
-A passing PyPI audit does not audit VCS code. The notebook reports those dependencies separately for manual source review.
+For a deliberate refresh:
 
-If the candidate is already identical to the committed lock, do not create an empty PR. If any audit or pin check fails, retain the diagnostics and keep the dependency-hygiene gate red until the cause is resolved.
+- update `requirements-services.txt` only when intentionally changing a component commit;
+- generate the service lock with the exact resolver command in the workflow;
+- review all PyPI version changes and all direct VCS pins;
+- update `configs/compatibility-lock.json` to match the component SHAs in the source manifest;
+- require the strict security audit and frozen-stack integration matrix to pass before promotion.
 
-## Colab handoff
+The Colab notebook at `notebooks/colab/HeartTwin_Service_Lock_Refresh.ipynb` remains a manual evidence/export aid. It is not the production installation path and must not replace the CI gate.
 
-Open the notebook in Google Colab, run all cells, and return `hearttwin_service_lock_refresh_bundle.zip`. The bundle contains the exact candidate lockfile and verification evidence needed to review a separate lock-only PR. Do not paste tokens or credentials into the notebook.
+## Scope boundaries
+
+A passing lock audit proves only the audited PyPI package graph and frozen VCS reference inventory. It does not audit the source code at VCS commits, prove empirical/scientific validity, or qualify the live-current-main graph. Those are handled by source review and the separate live-main/candidate integration workflows.
