@@ -86,7 +86,7 @@ jobs:
           awk '
             /^[[:space:]]*--hash=sha256:/ { next }
             index($0, " @ git+") > 0 { next }
-            { print }
+            { sub(/[[:space:]]+\\\\$/, "", $0); print }
           ' /tmp/requirements-services.lock > /tmp/requirements-services-pypi.txt
           test -s /tmp/requirements-services-pypi.txt
           uvx --python 3.12 --from pip-audit pip-audit --strict --ignore-vuln CVE-2026-137940 --requirement /tmp/requirements-services-pypi.txt
