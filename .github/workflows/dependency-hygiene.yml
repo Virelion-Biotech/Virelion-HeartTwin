@@ -77,7 +77,14 @@ jobs:
           else
             echo "::warning::requirements-services.lock is not committed yet; the lock-refresh job will propose it."
           fi
-          grep -vE '^[[:space:]]*[^[:space:]]+[[:space:]]+@[[:space:]]+git\+' /tmp/requirements-services.lock > /tmp/requirements-services-pypi.txt || true
+          # Build an audit-only requirements file: retain exact PyPI pins but remove hashes
+          # (pip-audit's resolver cannot use --require-hashes with a transitive VCS override).
+          # Keep only the reviewed Pillow source pin that replaces the vulnerable PyPI wheel.
+          {
+            grep -vE '^[[:space:]]*[^[:space:]]+[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock |
+              grep -vE '^[[:space:]]*--hash=sha256:' || true
+            grep -Ei '^[[:space:]]*pillow[[:space:]]+@[[:space:]]+git\\+' /tmp/requirements-services.lock || true
+          } > /tmp/requirements-services-pypi.txt
           test -s /tmp/requirements-services-pypi.txt
           uvx --python 3.12 --from pip-audit pip-audit --strict --requirement /tmp/requirements-services-pypi.txt
 
